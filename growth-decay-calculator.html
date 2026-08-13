@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exponential — Growth & Decay Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0A1E33;
+    --bg-2: #0D2540;
+    --panel: #0F2A47;
+    --panel-2: #123056;
+    --grid: rgba(158, 200, 235, 0.08);
+    --grid-strong: rgba(158, 200, 235, 0.16);
+    --text: #E7F1F9;
+    --text-dim: #7FA1C4;
+    --text-faint: #4C6C8E;
+    --growth: #5EEAD4;
+    --growth-glow: rgba(94, 234, 212, 0.35);
+    --decay: #F97362;
+    --decay-glow: rgba(249, 115, 98, 0.35);
+    --border: rgba(158, 200, 235, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(94,234,212,0.08), transparent 60%),
+      radial-gradient(ellipse 900px 600px at 100% 10%, rgba(249,115,98,0.07), transparent 55%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 40px 20px 60px;
+  }
+
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  /* Header */
+  header{ margin-bottom: 28px; }
+  .eyebrow{
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom: 10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width: 22px; height:1px;
+    background: linear-gradient(90deg, var(--growth), var(--decay));
+  }
+  h1{
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: clamp(28px, 5vw, 40px);
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  h1 .g{ color: var(--growth); }
+  h1 .d{ color: var(--decay); }
+  .sub{
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 60ch;
+    line-height: 1.6;
+  }
+
+  /* Card */
+  .card{
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.5);
+  }
+
+  /* Graph */
+  .graph-region{
+    position: relative;
+    padding: 20px 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .graph-label{
+    display:flex;
+    justify-content: space-between;
+    align-items:baseline;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+  #curveState{
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  canvas#graph{
+    width: 100%;
+    height: 220px;
+    display:block;
+  }
+
+  /* Controls */
+  .controls{ padding: 22px 24px 26px; }
+
+  .mode-row{
+    display:flex;
+    gap:10px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .toggle-group{
+    display:flex;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .toggle-group button{
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .toggle-group button.active{
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .toggle-group[data-kind="model"] button.active{ color: #cdeeff; }
+
+  label.field-label{
+    display:block;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+  }
+
+  .grid4{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 640px){
+    .grid4{ grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .field{
+    position: relative;
+  }
+  .field.solve-target .box{
+    border-color: var(--growth);
+    box-shadow: 0 0 0 1px var(--growth-glow), 0 0 18px -4px var(--growth-glow);
+  }
+  .field.solve-target label.field-label{ color: var(--growth); }
+  .field.solve-target .box input{ display:none; }
+  .field.solve-target .placeholder{
+    display:flex;
+    align-items:center;
+    height: 44px;
+    color: var(--growth);
+    font-size: 13px;
+    opacity: 0.85;
+  }
+
+  .box{
+    background: rgba(0,0,0,0.22);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 12px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .box:focus-within{
+    border-color: var(--text-dim);
+  }
+  .box input{
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    height: 44px;
+  }
+  .placeholder{ display:none; }
+  .unit-note{
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-top: 4px;
+  }
+
+  .pick-hint{
+    font-size: 12px;
+    color: var(--text-faint);
+    margin: -6px 0 16px;
+    line-height: 1.6;
+  }
+  .pick-hint b{ color: var(--text-dim); font-weight: 500; }
+
+  button.calc{
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    width: 100%;
+    padding: 13px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(90deg, var(--growth), #8FE8DC 50%, var(--decay));
+    background-size: 220% 100%;
+    background-position: 0% 0%;
+    color: #05141F;
+    transition: background-position .35s ease, transform .1s ease;
+  }
+  button.calc:hover{ background-position: 100% 0%; }
+  button.calc:active{ transform: scale(0.997); }
+
+  /* Result */
+  .result{
+    margin-top: 20px;
+    border-top: 1px dashed var(--border);
+    padding-top: 18px;
+    display: none;
+  }
+  .result.show{ display:block; }
+  .result-label{
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+  }
+  .result-value{
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+  .result-value.growth{ color: var(--growth); }
+  .result-value.decay{ color: var(--decay); }
+
+  .steps{
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 2;
+    color: var(--text-dim);
+  }
+  .steps .line{ white-space: pre-wrap; }
+  .steps .final{ color: var(--text); }
+
+  .error{
+    color: var(--decay);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  footer{
+    text-align:center;
+    color: var(--text-faint);
+    font-size: 11px;
+    margin-top: 22px;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Exponential Models</div>
+    <h1>Growth<span class="g">↗</span> & Decay<span class="d">↘</span> Calculator</h1>
+    <div class="sub">Solve for any unknown in a percentage-rate or continuous exponential model. Pick what you're solving for, fill in the rest, and watch the curve bend.</div>
+  </header>
+
+  <div class="card">
+
+    <div class="graph-region">
+      <div class="graph-label">
+        <span>A(t) — amount over time</span>
+        <span id="curveState">—</span>
+      </div>
+      <canvas id="graph" width="800" height="220"></canvas>
+    </div>
+
+    <div class="controls">
+
+      <div class="mode-row">
+        <div class="toggle-group" data-kind="model" id="modelToggle">
+          <button data-val="percent" class="active">Percentage rate  A = A₀(1 ± r)ᵗ</button>
+          <button data-val="continuous">Continuous  A = A₀e^(kt)</button>
+        </div>
+      </div>
+
+      <p class="pick-hint">Tap a field below to mark it as the <b>unknown</b> you're solving for. Fill in the other three, then calculate.</p>
+
+      <div class="grid4" id="fieldGrid"><!-- fields injected by JS --></div>
+
+      <button class="calc" id="calcBtn">Calculate</button>
+
+      <div class="error" id="errorBox"></div>
+
+      <div class="result" id="resultBox">
+        <div class="result-label" id="resultLabel">Result</div>
+        <div class="result-value" id="resultValue">—</div>
+        <div class="steps" id="stepsBox"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>ln — natural log · t in whatever period you entered your rate/k for</footer>
+</div>
+
+<script>
+// ---------- State ----------
+const state = {
+  model: 'percent',        // 'percent' | 'continuous'
+  solveFor: 'A',            // which variable is unknown
+};
+
+const FIELD_DEFS = {
+  percent: [
+    { key: 'A',  label: 'Final amount (A)',    placeholder: 'e.g. 1200' },
+    { key: 'A0', label: 'Initial amount (A₀)',  placeholder: 'e.g. 800' },
+    { key: 'r',  label: 'Rate per period (%)',  placeholder: 'e.g. 5 or -3 for decay' },
+    { key: 't',  label: 'Time (periods)',       placeholder: 'e.g. 10' },
+  ],
+  continuous: [
+    { key: 'A',  label: 'Final amount (A)',     placeholder: 'e.g. 1200' },
+    { key: 'A0', label: 'Initial amount (A₀)',  placeholder: 'e.g. 800' },
+    { key: 'k',  label: 'Rate constant (k)',    placeholder: 'e.g. 0.05 or -0.03' },
+    { key: 't',  label: 'Time (t)',             placeholder: 'e.g. 10' },
+  ]
+};
+
+const values = { A: '', A0: '', r: '', k: '', t: '' };
+
+// ---------- DOM refs ----------
+const fieldGrid = document.getElementById('fieldGrid');
+const modelToggle = document.getElementById('modelToggle');
+const calcBtn = document.getElementById('calcBtn');
+const errorBox = document.getElementById('errorBox');
+const resultBox = document.getElementById('resultBox');
+const resultLabel = document.getElementById('resultLabel');
+const resultValue = document.getElementById('resultValue');
+const stepsBox = document.getElementById('stepsBox');
+const curveState = document.getElementById('curveState');
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+
+// ---------- Render fields ----------
+function renderFields(){
+  fieldGrid.innerHTML = '';
+  const defs = FIELD_DEFS[state.model];
+  // reset solveFor if not valid for this model
+  if(!defs.find(d => d.key === state.solveFor)) state.solveFor = defs[0].key;
+
+  defs.forEach(def => {
+    const isTarget = def.key === state.solveFor;
+    const wrap = document.createElement('div');
+    wrap.className = 'field' + (isTarget ? ' solve-target' : '');
+    wrap.dataset.key = def.key;
+
+    wrap.innerHTML = `
+      <label class="field-label">${def.label}</label>
+      <div class="box">
+        <input type="text" inputmode="decimal" data-key="${def.key}"
+               placeholder="${def.placeholder}" value="${values[def.key] ?? ''}">
+        <div class="placeholder">solving for this →</div>
+      </div>
+    `;
+
+    // click label area (not input, since input is hidden when target) to select as solve target
+    wrap.addEventListener('click', (e) => {
+      state.solveFor = def.key;
+      renderFields();
+    });
+
+    fieldGrid.appendChild(wrap);
+  });
+
+  // wire inputs (stopPropagation so clicking to type doesn't re-trigger target select oddly — it's fine either way)
+  fieldGrid.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('click', e => e.stopPropagation());
+    inp.addEventListener('input', e => {
+      values[e.target.dataset.key] = e.target.value;
+      drawPreview();
+    });
+  });
+
+  resultBox.classList.remove('show');
+  errorBox.textContent = '';
+  drawPreview();
+}
+
+modelToggle.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    modelToggle.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.model = btn.dataset.val;
+    renderFields();
+  });
+});
+
+// ---------- Math ----------
+function num(key){
+  const v = values[key];
+  if(v === '' || v === undefined || v === null) return null;
+  const n = parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+
+function solve(){
+  errorBox.textContent = '';
+  const target = state.solveFor;
+
+  try{
+    if(state.model === 'percent'){
+      let A = num('A'), A0 = num('A0'), rPct = num('r'), t = num('t');
+      const r = rPct === null ? null : rPct / 100;
+
+      if(target === 'A'){
+        if(A0===null || r===null || t===null) throw 'Enter A₀, r, and t.';
+        const result = A0 * Math.pow(1 + r, t);
+        return {
+          value: result, label: 'Final amount (A)',
+          steps: [
+            `A = A₀(1 + r)ᵗ`,
+            `A = ${A0} × (1 + ${r})^${t}`,
+            `A = ${A0} × ${fmt(Math.pow(1+r,t))}`,
+            `A ≈ ${fmt(result)}`
+          ],
+          isGrowth: r >= 0
+        };
+      }
+      if(target === 'A0'){
+        if(A===null || r===null || t===null) throw 'Enter A, r, and t.';
+        const result = A / Math.pow(1 + r, t);
+        return {
+          value: result, label: 'Initial amount (A₀)',
+          steps: [
+            `A₀ = A / (1 + r)ᵗ`,
+            `A₀ = ${A} / (1 + ${r})^${t}`,
+            `A₀ = ${A} / ${fmt(Math.pow(1+r,t))}`,
+            `A₀ ≈ ${fmt(result)}`
+          ],
+          isGrowth: r >= 0
+        };
+      }
+      if(target === 'r'){
+        if(A===null || A0===null || t===null) throw 'Enter A, A₀, and t.';
+        if(A0 === 0) throw 'A₀ cannot be 0.';
+        if(t === 0) throw 't cannot be 0 when solving for r.';
+        const ratio = A / A0;
+        if(ratio < 0) throw 'A/A₀ must be positive.';
+        const rSolved = Math.pow(ratio, 1/t) - 1;
+        return {
+          value: rSolved * 100, label: 'Rate per period (r)', suffix: '%',
+          steps: [
+            `r = (A / A₀)^(1/t) − 1`,
+            `r = (${A} / ${A0})^(1/${t}) − 1`,
+            `r = ${fmt(ratio)}^(${fmt(1/t)}) − 1`,
+            `r ≈ ${fmt(rSolved*100)}%`
+          ],
+          isGrowth: rSolved >= 0
+        };
+      }
+      if(target === 't'){
+        if(A===null || A0===null || r===null) throw 'Enter A, A₀, and r.';
+        if(A0 === 0 || A === 0) throw 'A and A₀ must be nonzero.';
+        if(1+r <= 0) throw '1 + r must be positive.';
+        if(1+r === 1) throw 'r cannot be 0 when solving for t.';
+        const ratio = A / A0;
+        if(ratio <= 0) throw 'A/A₀ must be positive.';
+        const tSolved = Math.log(ratio) / Math.log(1+r);
+        return {
+          value: tSolved, label: 'Time (t)',
+          steps: [
+            `t = ln(A / A₀) / ln(1 + r)`,
+            `t = ln(${A} / ${A0}) / ln(1 + ${r})`,
+            `t = ${fmt(Math.log(ratio))} / ${fmt(Math.log(1+r))}`,
+            `t ≈ ${fmt(tSolved)}`
+          ],
+          isGrowth: r >= 0
+        };
+      }
+    } else {
+      // continuous model: A = A0 * e^(kt)
+      let A = num('A'), A0 = num('A0'), k = num('k'), t = num('t');
+
+      if(target === 'A'){
+        if(A0===null || k===null || t===null) throw 'Enter A₀, k, and t.';
+        const result = A0 * Math.exp(k*t);
+        return {
+          value: result, label: 'Final amount (A)',
+          steps: [
+            `A = A₀ · e^(kt)`,
+            `A = ${A0} · e^(${k} × ${t})`,
+            `A = ${A0} · e^${fmt(k*t)}`,
+            `A ≈ ${fmt(result)}`
+          ],
+          isGrowth: k >= 0
+        };
+      }
+      if(target === 'A0'){
+        if(A===null || k===null || t===null) throw 'Enter A, k, and t.';
+        const result = A * Math.exp(-k*t);
+        return {
+          value: result, label: 'Initial amount (A₀)',
+          steps: [
+            `A₀ = A · e^(−kt)`,
+            `A₀ = ${A} · e^(−${k} × ${t})`,
+            `A₀ = ${A} · e^${fmt(-k*t)}`,
+            `A₀ ≈ ${fmt(result)}`
+          ],
+          isGrowth: k >= 0
+        };
+      }
+      if(target === 'k'){
+        if(A===null || A0===null || t===null) throw 'Enter A, A₀, and t.';
+        if(A0 === 0) throw 'A₀ cannot be 0.';
+        if(t === 0) throw 't cannot be 0 when solving for k.';
+        const ratio = A / A0;
+        if(ratio <= 0) throw 'A/A₀ must be positive.';
+        const kSolved = Math.log(ratio) / t;
+        return {
+          value: kSolved, label: 'Rate constant (k)',
+          steps: [
+            `k = ln(A / A₀) / t`,
+            `k = ln(${A} / ${A0}) / ${t}`,
+            `k = ${fmt(Math.log(ratio))} / ${t}`,
+            `k ≈ ${fmt(kSolved)}`
+          ],
+          isGrowth: kSolved >= 0
+        };
+      }
+      if(target === 't'){
+        if(A===null || A0===null || k===null) throw 'Enter A, A₀, and k.';
+        if(A0 === 0) throw 'A₀ cannot be 0.';
+        if(k === 0) throw 'k cannot be 0 when solving for t.';
+        const ratio = A / A0;
+        if(ratio <= 0) throw 'A/A₀ must be positive.';
+        const tSolved = Math.log(ratio) / k;
+        return {
+          value: tSolved, label: 'Time (t)',
+          steps: [
+            `t = ln(A / A₀) / k`,
+            `t = ln(${A} / ${A0}) / ${k}`,
+            `t = ${fmt(Math.log(ratio))} / ${k}`,
+            `t ≈ ${fmt(tSolved)}`
+          ],
+          isGrowth: k >= 0
+        };
+      }
+    }
+  } catch(e){
+    throw e;
+  }
+}
+
+function fmt(n){
+  if(!isFinite(n)) return '—';
+  if(Math.abs(n) >= 1000) return n.toLocaleString(undefined, {maximumFractionDigits: 3});
+  return parseFloat(n.toFixed(6)).toString();
+}
+
+calcBtn.addEventListener('click', () => {
+  try{
+    const res = solve();
+    resultLabel.textContent = res.label;
+    resultValue.textContent = fmt(res.value) + (res.suffix || '');
+    resultValue.className = 'result-value ' + (res.isGrowth ? 'growth' : 'decay');
+    stepsBox.innerHTML = res.steps.map((s,i) =>
+      `<div class="line${i===res.steps.length-1 ? ' final':''}">${s}</div>`
+    ).join('');
+    resultBox.classList.add('show');
+    errorBox.textContent = '';
+    drawPreview(res);
+  } catch(msg){
+    resultBox.classList.remove('show');
+    errorBox.textContent = typeof msg === 'string' ? msg : 'Check your inputs.';
+  }
+});
+
+// ---------- Graph ----------
+function drawPreview(solvedResult){
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  const padL = 46, padR = 16, padT = 12, padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  // gather parameters, filling solved value if available
+  let A0, rate, isContinuous = state.model === 'continuous';
+  let tMax = num('t');
+
+  const vals = {...values};
+  if(solvedResult){
+    vals[state.solveFor] = String(solvedResult.value);
+  }
+
+  function n(key){
+    const v = vals[key];
+    if(v === '' || v === undefined || v === null) return null;
+    const x = parseFloat(v);
+    return isNaN(x) ? null : x;
+  }
+
+  A0 = n('A0');
+  rate = isContinuous ? n('k') : (n('r') !== null ? n('r')/100 : null);
+  tMax = n('t');
+
+  let curveOk = A0 !== null && rate !== null;
+  let tRange = (tMax !== null && tMax !== 0) ? Math.abs(tMax) * 1.3 : 10;
+  if(tRange <= 0) tRange = 10;
+
+  // gridlines
+  ctx.strokeStyle = 'rgba(158,200,235,0.08)';
+  ctx.lineWidth = 1;
+  const gridLinesX = 6, gridLinesY = 4;
+  for(let i=0;i<=gridLinesX;i++){
+    const x = padL + (plotW/gridLinesX)*i;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT+plotH); ctx.stroke();
+  }
+  for(let i=0;i<=gridLinesY;i++){
+    const y = padT + (plotH/gridLinesY)*i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL+plotW, y); ctx.stroke();
+  }
+
+  // axis line (t=0)
+  ctx.strokeStyle = 'rgba(158,200,235,0.25)';
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+plotH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(padL, padT+plotH); ctx.lineTo(padL+plotW, padT+plotH); ctx.stroke();
+
+  ctx.fillStyle = '#4C6C8E';
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillText('t=0', padL+2, padT+plotH-4);
+  ctx.fillText('t=' + fmt(tRange), padL+plotW-40, padT+plotH-4);
+
+  if(!curveOk){
+    curveState.textContent = 'enter values';
+    curveState.style.color = 'var(--text-faint)';
+    return;
+  }
+
+  // compute curve points
+  const N = 100;
+  const pts = [];
+  let maxA = -Infinity, minA = Infinity;
+  for(let i=0;i<=N;i++){
+    const t = (tRange * i) / N;
+    const A = isContinuous ? A0 * Math.exp(rate * t) : A0 * Math.pow(1+rate, t);
+    pts.push([t, A]);
+    if(isFinite(A)){
+      maxA = Math.max(maxA, A);
+      minA = Math.min(minA, A);
+    }
+  }
+  if(!isFinite(maxA) || !isFinite(minA)){
+    curveState.textContent = 'invalid range';
+    curveState.style.color = 'var(--decay)';
+    return;
+  }
+  if(minA > 0) minA = 0; // baseline at 0 unless negative values occur
+  if(maxA === minA) maxA = minA + 1;
+
+  const isGrowing = rate >= 0;
+  const color = isGrowing ? '#5EEAD4' : '#F97362';
+  curveState.textContent = isGrowing ? '↗ growth' : '↘ decay';
+  curveState.style.color = color;
+
+  function px(t){ return padL + (t/tRange) * plotW; }
+  function py(a){ return padT + plotH - ((a - minA)/(maxA-minA)) * plotH; }
+
+  // filled area under curve
+  ctx.beginPath();
+  ctx.moveTo(px(pts[0][0]), py(0));
+  pts.forEach(([t,a]) => ctx.lineTo(px(t), py(a)));
+  ctx.lineTo(px(pts[pts.length-1][0]), py(0));
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0,padT,0,padT+plotH);
+  grad.addColorStop(0, color + '33');
+  grad.addColorStop(1, color + '00');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // curve line
+  ctx.beginPath();
+  pts.forEach(([t,a], i) => {
+    const X = px(t), Y = py(a);
+    if(i===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // marker at t range end (or at solved t if that's the target)
+  const lastPt = pts[pts.length-1];
+  ctx.beginPath();
+  ctx.arc(px(lastPt[0]), py(lastPt[1]), 4, 0, Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// ---------- Init ----------
+renderFields();
+</script>
+</body>
+</html>
